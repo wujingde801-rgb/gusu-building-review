@@ -19,9 +19,9 @@ GitHub 更新不代表 WorkBuddy 已安装副本会自动升级；当前采用�
 
 ## 当前验证状态
 
-0.3.0：同步扩展技术目录、执行审计、效率工具及双Word导出，发布流程运行全部合成数据测试。尚未完成 WorkBuddy 客户端成功安装和真实方案全流程验收。代码测试不证明看图、规范适用或专业判断正确。
+0.4.0：专门修复 WorkBuddy 实测暴露的目录创建、PDF转图和Word中文字体问题。PDF使用内置依赖PDFium；Word逐页渲染通过 scripts/render_word.py，需本机具备LibreOffice与合法中文字体。详见 [环境准备](references/workbuddy-setup.md)。
 
-完整脚本模式要求 Python 3.10+；PDF 索引需 pypdf，裁图需 Pillow 与 Poppler 的 pdftoppm，标准网站读取脚本需 curl。缺少工具时的降级边界见技能说明。联网标准应每次核验，不能把历史访问成功当作持续可用证明。
+兼容目标是保留 WorkBuddy 的原生文件代理，不要求移除 PYTHONPATH，不依赖 Codex 软件。程序测试和虚构样例验证不代表真实项目审查正确性或所有操作系统均已验收。安装和运行验证范围随 Release 更新记录公布。
 
 ## 维护与发布
 

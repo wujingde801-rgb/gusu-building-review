@@ -9,7 +9,7 @@ description: 审查苏州市姑苏区建筑改造、片区更新、历史建筑�
 
 ## WorkBuddy 首次使用
 
-先读 [安装与环境检查](references/workbuddy-setup.md)。所有 scripts/ 和 assets/ 路径相对于本技能安装目录；执行前定位实际安装目录，脚本路径使用绝对路径，项目输出使用用户工作目录下的新目录。Windows 可用 `py -3`，macOS 可用 `python3`；以下 `python` 均指已核实可用的解释器。不得依赖其他平台的专用工具或宿主工具名称。
+先读 [安装与环境检查](references/workbuddy-setup.md)。本仓库是面向 WorkBuddy 独立维护的发行版。使用本机 Python 3.10+，在独立环境安装 requirements.txt；所有脚本相对本技能目录定位，项目文件另存新目录。默认保留 WorkBuddy 的文件代理与权限配置，不以移除 PYTHONPATH、关闭代理或扩大权限作为正常运行步骤。PDF转图自动选用可用的 Poppler 或随依赖安装的 PDFium，无需手写兼容脚本。两份Word导出后，使用 scripts/render_word.py 分别渲染并实际逐页查看；缺少LibreOffice时按环境说明补齐，不反复尝试被拒绝的Word/AppleScript自动化，也不能伪称视觉验收完成。
 
 ## 入口与边界
 
@@ -23,7 +23,7 @@ description: 审查苏州市姑苏区建筑改造、片区更新、历史建筑�
 - 涉及标准检索时读取 [线上标准接入](references/ccsn-access.md)：按项目从工程建设标准化信息网搜索并读取全文，核验链接存入过程台账，不要求标准先入本地库或长期保存全文；浏览器超时可用公开读取脚本，取得PDF后须实际查看所用正文页。
 - 文件提供位置或需核查报批时，执行 [区位保护与报批核查](references/location-approvals.md)：逐栋查询本体身份和保护范围，拆解改造行为，再核对当前办事事项及部门；未命中名录不等于普通建筑。
 - 首先读 [审查流程与分流](references/workflow.md)。对新增或更新规范、项目经验读 [知识库管理](references/knowledge.md)。
-- 使用当前可用 Python 3.10+；PDF索引需 `pypdf`，裁图需 `Pillow` 与 `pdftoppm`。先检查 WorkBuddy 可用的 Python 解释器和依赖，参见 references/workbuddy-setup.md；缺少时可原生读PDF并手工登记证据，不得伪称脚本已运行。
+- 使用当前可用 Python 3.10+；PDF索引需 `pypdf`，裁图需 `Pillow` 与 `pypdfium2`（可选用已有 `pdftoppm`）。先检查 WorkBuddy 可用的 Python 解释器和依赖，参见 references/workbuddy-setup.md；缺少时可原生读PDF并手工登记证据，不得伪称脚本已运行。
 - 知识库路径优先采用用户提供路径，其次 `GUSU_REVIEW_KB`，再次读取安装目录可选 `user-config.json` 的 `knowledge_base`；没有路径时在用户工作目录下创建独立 `gusu-review-knowledge`，不得存进技能目录。项目过程与知识库原文分开。
 - 未知保护身份保留 unknown：文保单位、一般不可移动文物、历史建筑、传统风貌建筑、街区范围内普通建筑、普通既有建筑分别处理；不得从“古建”“修缮”字样推断法定身份。
 - 结构、机电事项只识别方案阶段风险与协调接口，转交相应专业复核，不给鉴定结论。
