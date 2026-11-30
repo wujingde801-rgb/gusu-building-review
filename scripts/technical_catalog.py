@@ -4,7 +4,7 @@ from pathlib import Path
 CATALOG=Path(__file__).resolve().parents[1]/'assets/technical-checks.json'
 MAP={'fire':['003','016'],'accessibility':['005'],'sanitary':['004','005'],'structure':['004'],'systems':['016'],'planning':['004'],'appearance':['004'],'construction':['006'],'identity':['001'],'consistency':['001'],'heritage':['004','006'],'district':['004']}
 def snapshot(mode,specialty):
- data=json.loads(CATALOG.read_text())
+ data=json.loads(CATALOG.read_text(encoding='utf-8'))
  if mode=='specialty':
   prefixes=MAP.get(specialty,[])
   data['rules']=[r for r in data['rules'] if any(r['specialty'].startswith(p) for p in prefixes)]

@@ -53,7 +53,7 @@ def render(source, output, soffice=None, font_dirs=()):
     env = dict(os.environ, FONTCONFIG_FILE=str(config), XDG_CACHE_HOME=str(output / 'fonts/cache'))
     process = subprocess.run([executable, '--headless', '--norestore',
                               '-env:UserInstallation=' + profile.as_uri(), '--convert-to', 'pdf',
-                              '--outdir', str(output), str(source)], capture_output=True, text=True,
+                              '--outdir', str(output), str(source)], capture_output=True, text=True, encoding='utf-8', errors='replace',
                              timeout=180, env=env)
     (output / 'conversion.log').write_text(process.stdout + process.stderr, encoding='utf-8')
     if process.returncode:
