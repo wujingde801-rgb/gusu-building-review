@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     if sys.version_info < (3, 10):
         raise SystemExit("Python 3.10+ required")
-    version = (ROOT / "VERSION").read_text().strip()
+    version = (ROOT / "VERSION").read_text(encoding='utf-8').strip()
     assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "Invalid VERSION"
-    skill = (ROOT / "SKILL.md").read_text()
+    skill = (ROOT / "SKILL.md").read_text(encoding='utf-8')
     assert skill.startswith("---\nname: gusu-building-review\n")
     assert "\ndescription:" in skill.split("---", 2)[1]
     files = [ROOT / "SKILL.md", ROOT / "requirements.txt", ROOT / "VERSION", ROOT / "CHANGELOG.md"]
@@ -44,7 +44,7 @@ def main():
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    (out / "SHA256SUMS").write_text(digest + "  " + archive.name + "\n")
+    (out / "SHA256SUMS").write_text(digest + "  " + archive.name + "\n", encoding='utf-8')
     print(f"Built version {version}: {archive.name} ({len(files)} files)")
 
 if __name__ == "__main__":

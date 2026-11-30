@@ -20,14 +20,14 @@ def digest(path):
 
 
 def build():
-    version = (ROOT / 'VERSION').read_text().strip()
+    version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
     stage = ROOT / 'dist/windows-stage'
     if stage.exists():
         raise RuntimeError('Use a fresh build directory; windows-stage already exists')
     stage.mkdir(parents=True)
     downloads = ROOT / 'dist/downloads'
     downloads.mkdir(exist_ok=True)
-    sources = json.loads((ROOT / 'assets/windows-runtime.json').read_text())
+    sources = json.loads((ROOT / 'assets/windows-runtime.json').read_text(encoding='utf-8'))
     fetched = {}
     for key, entry in sources.items():
         path = downloads / entry['url'].rsplit('/', 1)[1]
@@ -52,7 +52,7 @@ def build():
                     '--target', str(site), '-r', str(ROOT / 'requirements.txt')], check=True)
     # Do not remove PYTHONPATH or silently suppress host sitecustomize hooks.
     (site / 'workbuddy-host.pth').write_text(
-        "import os,sys; sys.path[:0] = [p for p in os.environ.get('PYTHONPATH','').split(os.pathsep) if p]\n",
+        "import os,sys; sys.path[:0] = [os.path.dirname(os.path.abspath(sys.argv[0]))] + [p for p in os.environ.get('PYTHONPATH','').split(os.pathsep) if p]\n",
         encoding='utf-8')
     shutil.copy2(fetched['libreoffice'], stage / 'LibreOffice.msi')
     fonts = stage / 'fonts'
