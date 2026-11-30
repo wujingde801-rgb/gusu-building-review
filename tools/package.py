@@ -34,7 +34,7 @@ def main():
                 if "://" in target or target.startswith("#") or not re.search(r"\.(md|json|txt|py)$", target.split("#")[0]):
                     continue
                 assert (p.parent / target.split("#")[0]).exists(), f"Broken reference: {p}: {target}"
-    subprocess.run([sys.executable, str(ROOT / "scripts/tests/test_online_review.py")], check=True)
+    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts/tests"), "-p", "test_*.py"], check=True)
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     archive = out / "gusu-building-review-workbuddy.zip"
