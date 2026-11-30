@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.5.0 · 2026-11-30
+
+- 新增Windows 10/11 x64离线完整安装包：包含官方Python嵌入版、全部Python依赖、LibreOffice官方MSI及OFL授权中文字体。
+- 解压后运行install.cmd，一次配置技能、依赖与渲染路径；无需安装Microsoft Office、Homebrew或另找soffice。
+- LibreOffice首次安装可能需要Windows管理员授权；保留MS Office格式的默认打开方式，WPS继续用于日常编辑。
+- 安装后自动用两份中文虚构文档验证DOCX→PDF→PNG和分页；不自动标记视觉/人工验收。
+- 升级备份已有技能与本地运行配置，Python独立保存在用户目录；保留WorkBuddy宿主PYTHONPATH钩子。
+- 发版新增Windows实际安装、已安装运行时回归测试与宿主钩子检查；全部通过才发布。
+
 ## 0.4.1 · 2026-11-30
 
 - 将通用检查提示中的51个内部字段逐项中文化，保留各检查事项之间的区别和内部编号。

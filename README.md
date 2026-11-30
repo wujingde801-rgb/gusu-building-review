@@ -4,14 +4,17 @@
 
 ## 同事安装与更新
 
-1. 打开本仓库的 **Releases**，下载最新版 `gusu-building-review-workbuddy.zip`。
-2. WorkBuddy → 专家·技能·连接器 → 技能 → 添加技能 → 上传技能，导入完整 ZIP 并启用。
-3. 首次使用要求 WorkBuddy 阅读 `references/workbuddy-setup.md`，检查环境并用无敏感样例 PDF 验收。
-4. 新版发布后仍使用同一下载入口。更新前备份自己修改过的技能文件；通过客户端导入新版，核对已安装技能版本及启用状态。覆盖/重复导入行为须按实际客户端确认。
+Windows 10/11 x64同事推荐使用 **完整安装包**：
 
-[最新版发布页](https://github.com/wujingde801-rgb/gusu-building-review/releases/latest) · [固定下载地址](https://github.com/wujingde801-rgb/gusu-building-review/releases/latest/download/gusu-building-review-workbuddy.zip)
+1. [下载Windows完整包](https://github.com/wujingde801-rgb/gusu-building-review/releases/latest/download/gusu-building-review-windows-x64.zip)，完整解压。
+2. 双击 `install.cmd`。已附带Python、依赖、LibreOffice官方安装器和中文字体，安装过程无需另行下载这些组件。首次安装LibreOffice时可能出现管理员授权提示。
+3. 等待安装与中文渲染自检通过；重新启动WorkBuddy或新建任务，在技能列表确认启用。日常用WPS编辑，自动渲染无需Microsoft Office或Codex。
 
-GitHub 更新不代表 WorkBuddy 已安装副本会自动升级；当前采用下载 ZIP 导入流程。
+完整包约数百MB，不要把它作为技能ZIP上传。安装器将技能复制到用户的 `.workbuddy/skills/gusu-building-review`，Python与日志放在本地用户目录，保留同事自己的配置和已有文件，升级前自动备份。
+
+已有运行环境或macOS使用者可继续[下载轻量技能包](https://github.com/wujingde801-rgb/gusu-building-review/releases/latest/download/gusu-building-review-workbuddy.zip)，按 [环境说明](references/workbuddy-setup.md) 导入。轻量包不附带办公软件。
+
+[最新版发布页](https://github.com/wujingde801-rgb/gusu-building-review/releases/latest)。已安装副本不会自动更新；下载新版完整包重新运行安装即可升级。Windows ARM、32位及macOS未包含在Windows完整包支持范围内。
 
 ## 对 WorkBuddy 说
 
@@ -19,7 +22,7 @@ GitHub 更新不代表 WorkBuddy 已安装副本会自动升级；当前采用�
 
 ## 当前验证状态
 
-0.4.0：专门修复 WorkBuddy 实测暴露的目录创建、PDF转图和Word中文字体问题。PDF使用内置依赖PDFium；Word逐页渲染通过 scripts/render_word.py，需本机具备LibreOffice与合法中文字体。详见 [环境准备](references/workbuddy-setup.md)。
+0.5.0：提供Windows完整安装与中文渲染自检。GitHub Actions在Windows执行官方MSI安装、已安装Python全部回归、两份中文文档转PDF/页图及宿主钩子保留检查，全部通过才发版。WPS自动导出尚未接入，WPS用于编辑。具体运行记录见Actions，正式报告仍须实际逐页查看。
 
 兼容目标是保留 WorkBuddy 的原生文件代理，不要求移除 PYTHONPATH，不依赖 Codex 软件。程序测试和虚构样例验证不代表真实项目审查正确性或所有操作系统均已验收。安装和运行验证范围随 Release 更新记录公布。
 
