@@ -1,6 +1,6 @@
 @echo off
 setlocal
-"%~dp0python\python.exe" "%~dp0install_windows.py" %*
+"%~dp0python\python.exe" -X utf8 "%~dp0install_windows.py" %*
 if errorlevel 1 (
   echo Installation failed. Keep the error and installation logs.
   pause

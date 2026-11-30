@@ -134,11 +134,11 @@ def install(root, quiet=False, force_office=False):
     if config_path.exists():
         shutil.copy2(config_path, run / 'previous-runtime.json')
     config = {'version': version, 'python': str(runtime / 'python/python.exe'),
-              'soffice': str(office), 'font_dirs': [str(font.parent)],
+              'python_args': ['-X', 'utf8'], 'soffice': str(office), 'font_dirs': [str(font.parent)],
               'install_log': str(run), 'msi_exit_code': msi_code, 'status': 'self_test_pending'}
     config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding='utf-8')
     print('Running installed runtime self-test...', flush=True)
-    test = subprocess.run([config['python'], str(target / 'scripts/verify_install.py'),
+    test = subprocess.run([config['python'], *config['python_args'], str(target / 'scripts/verify_install.py'),
                            '--out', str(run / 'self-test')], capture_output=True, text=True,
                           encoding='utf-8', errors='replace', timeout=300,
                           env=dict(os.environ, PYTHONIOENCODING='utf-8'))
