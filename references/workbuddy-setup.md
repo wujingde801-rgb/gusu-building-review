@@ -8,7 +8,7 @@
 
 安装后自动生成两份中文虚构DOCX，各转PDF与PNG，检查中文文本与分页，结果写入本地安装日志。只有实际转换自检通过才显示安装成功。自检的visual_qa仍为not_started，不代表机器已看图或人工验收。若失败，保留MSI日志、self-test.log与配置的失败状态，不关闭代理重试或伪称可用。
 
-WorkBuddy新任务先读VERSION，再读取本地运行配置：后续所有Python命令使用配置中python绝对路径，render_word.py自动发现配置中soffice。不要改用缺少依赖的系统python。启用技能后再开始审查。
+WorkBuddy新任务先读VERSION，再读取本地运行配置：后续所有Python命令使用配置中python绝对路径与python_args参数（-X utf8），render_word.py自动发现配置中soffice。不要改用缺少依赖的系统python。启用技能后再开始审查。
 
 WPS负责编辑与直接查看DOCX；自动转PDF和页图由完整包配好的LibreOffice承担。目前不宣称已接入WPS批量导出。也可在WPS手动导出PDF供逐页检查，但不能因此跳过实际看图。
 
