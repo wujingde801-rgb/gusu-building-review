@@ -9,16 +9,64 @@ concurrency:
   group: skill-release
   cancel-in-progress: false
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
       - run: python -m pip install -r requirements.txt
       - run: python tools/package.py
-      - name: Publish checked package
+      - run: python tools/build_windows_bundle.py
+      - name: Install the offline bundle on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & dist/windows-stage/python/python.exe dist/windows-stage/install_windows.py --quiet --force-office
+          if ($LASTEXITCODE -ne 0) { throw 'Offline installation failed' }
+      - name: Test installed Python and retain host proxy injection
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cfg = Get-Content "$HOME/.workbuddy/gusu-building-review-runtime.json" -Raw | ConvertFrom-Json
+          & $cfg.python -m unittest discover -s "$HOME/.workbuddy/skills/gusu-building-review/scripts/tests" -p 'test_*.py'
+          if ($LASTEXITCODE -ne 0) { throw 'Installed runtime tests failed' }
+          New-Item -ItemType Directory -Force host-shim | Out-Null
+          'import os; os.environ["GUSU_HOST_SHIM_CHECK"] = "loaded"' | Set-Content host-shim/sitecustomize.py
+          $env:PYTHONPATH = (Resolve-Path host-shim).Path
+          & $cfg.python -c 'import os; assert os.environ.get("GUSU_HOST_SHIM_CHECK") == "loaded", "Host sitecustomize was not loaded"'
+          if ($LASTEXITCODE -ne 0) { throw 'Host hook preservation failed' }
+      - name: Collect installation and render evidence
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/validation | Out-Null
+          Copy-Item "$env:LOCALAPPDATA/GusuBuildingReview/install-logs/*" dist/validation/ -Recurse -ErrorAction SilentlyContinue
+          Copy-Item "$HOME/.workbuddy/gusu-building-review-runtime.json" dist/validation/runtime.json -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-validation
+          path: dist/validation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: |
+            dist/gusu-building-review-workbuddy.zip
+            dist/gusu-building-review-windows-x64.zip
+            dist/SHA256SUMS
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: dist
+      - name: Publish checked packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -30,4 +78,4 @@ jobs:
             echo "Tag does not match VERSION" >&2
             exit 1
           fi
-          gh release create "$tag" dist/gusu-building-review-workbuddy.zip dist/SHA256SUMS --target "$GITHUB_SHA" --title "$tag · WorkBuddy 分享版" --notes-file CHANGELOG.md
+          gh release create "$tag" dist/gusu-building-review-workbuddy.zip dist/gusu-building-review-windows-x64.zip dist/SHA256SUMS --target "$GITHUB_SHA" --title "$tag · Windows 完整安装包与 WorkBuddy 技能" --notes-file CHANGELOG.md
