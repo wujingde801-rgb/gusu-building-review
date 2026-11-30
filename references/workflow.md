@@ -10,6 +10,8 @@
 
 V1 quick 与 detailed 使用相同检查母表，区别在执行深度和完成范围；脚本不自动审图。specialty 支持 identity、consistency、planning、fire、accessibility、sanitary、structure、heritage、district、appearance、systems、construction。
 
+detailed/specialty 必须同时执行[逐项执行与交付检查](execution-completion.md)。`review.py validate`通过不代表执行完成；报告生成器会另显示执行完成检查结果。有可独立完成的查证时继续工作，不以标注“部分审查”作为停止理由。
+
 ## 身份路由
 
 `heritage_work=true`：文物、历史建筑、传统风貌建筑的修缮或保护范围影响。身份未知时用 null，保护模块列 candidate 继续查证，不能跳过。明确普通建筑且不涉保护范围才可 false 并在身份表记录证据。
@@ -39,3 +41,11 @@ pending 未执行；insufficient 图纸/依据/适用性不足；not_applicable 
 ## 区位保护与报批前置核查
 
 新项目初始化包含location_review台账，按[区位保护与报批核查](location-approvals.md)执行；十二模块数量不变。实际判断由模型查询官方资料完成，脚本不自动地理编码或叠加GIS。新增台账可用于旧项目继续补查，旧记录无该字段时报告标为未执行，不追认已查。身份或边界未解决时，依赖它的检查适用性保持unknown。
+
+## 技术覆盖扩展
+
+新项目自动展开assets/technical-checks.json中的相关任务，执行[扩展技术检查目录](technical-checks.md)。原基础母表39项，扩展162项，实际数量依身份和专项路由确定。规则摘要尚未逐条重核正式原文，每项目仍走依据核验；旧报告不自动升级覆盖声明。
+
+## 工作编排与复用
+
+按[保持质量的效率流程](efficient-execution.md)生成分组计划。先读图定位对象再开展区位查询；相关保护条件未解决时只阻断依赖项，其他工作继续。按对象及实际标准条款集中核查、逐项回写，不按201项逐一重复下载同一标准或渲染同一页。新审查、方案变更和仅文档调整分别处理，用户要求重新审查时不能退化成排版复用。
