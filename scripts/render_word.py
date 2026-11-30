@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from runtime_support import ensure_dir, find_soffice
+from runtime_support import ensure_dir, find_soffice, runtime_config
 
 
 def font_config(output, extra=()):
@@ -17,6 +17,7 @@ def font_config(output, extra=()):
              Path.home() / '.local/share/fonts', Path.home() / '.fonts', Path('/usr/share/fonts')]
     if os.environ.get('WINDIR'):
         paths.append(Path(os.environ['WINDIR']) / 'Fonts')
+    paths.extend(Path(p) for p in runtime_config().get('font_dirs', []))
     paths.extend(Path(p).expanduser().resolve() for p in extra)
     directories = [str(p) for p in dict.fromkeys(paths) if p.is_dir()]
     for directory in directories:
@@ -42,7 +43,7 @@ def render(source, output, soffice=None, font_dirs=()):
         raise ValueError('请输入存在的docx文件')
     executable = find_soffice(soffice)
     if not executable:
-        raise RuntimeError('未找到LibreOffice。请从 https://www.libreoffice.org/download/download-libreoffice/ 安装，或用 --soffice 指定已有可执行文件；不得将未渲染报告标为已验收。')
+        raise RuntimeError('未找到渲染组件。Windows请解压GitHub Release中的windows-x64完整包并运行install.cmd（附带LibreOffice、Python与字体）；其他系统可自行安装LibreOffice或用 --soffice 指定。不得将未渲染报告标为已验收。')
     output = Path(output).resolve()
     if output.exists():
         raise ValueError('渲染目录已存在，请使用新目录以保留历史')
