@@ -8,6 +8,8 @@ permissions:
 concurrency:
   group: skill-release
   cancel-in-progress: false
+env:
+  PYTHONUTF8: "1"
 jobs:
   windows:
     runs-on: windows-2022
@@ -24,19 +26,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & dist/windows-stage/python/python.exe dist/windows-stage/install_windows.py --quiet --force-office
+          & dist/windows-stage/python/python.exe -X utf8 dist/windows-stage/install_windows.py --quiet --force-office
           if ($LASTEXITCODE -ne 0) { throw 'Offline installation failed' }
       - name: Test installed Python and retain host proxy injection
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $cfg = Get-Content "$HOME/.workbuddy/gusu-building-review-runtime.json" -Raw | ConvertFrom-Json
-          & $cfg.python -m unittest discover -s "$HOME/.workbuddy/skills/gusu-building-review/scripts/tests" -p 'test_*.py'
+          & $cfg.python -X utf8 -m unittest discover -s "$HOME/.workbuddy/skills/gusu-building-review/scripts/tests" -p 'test_*.py'
           if ($LASTEXITCODE -ne 0) { throw 'Installed runtime tests failed' }
           New-Item -ItemType Directory -Force host-shim | Out-Null
           'import os; os.environ["GUSU_HOST_SHIM_CHECK"] = "loaded"' | Set-Content host-shim/sitecustomize.py
           $env:PYTHONPATH = (Resolve-Path host-shim).Path
-          & $cfg.python -c 'import os; assert os.environ.get("GUSU_HOST_SHIM_CHECK") == "loaded", "Host sitecustomize was not loaded"'
+          & $cfg.python -X utf8 -c 'import os; assert os.environ.get("GUSU_HOST_SHIM_CHECK") == "loaded", "Host sitecustomize was not loaded"'
           if ($LASTEXITCODE -ne 0) { throw 'Host hook preservation failed' }
       - name: Collect installation and render evidence
         if: always()
