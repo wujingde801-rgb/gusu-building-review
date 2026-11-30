@@ -1,3 +1,4 @@
+from runtime_support import ensure_dir
 #!/usr/bin/env python3
 """Render a source-PDF crop and register it without claiming visual review."""
 import argparse
@@ -15,9 +16,8 @@ def capture(state_path,page,bbox,observation,quality='unclear',poppler=None,cach
     if review.hashfile(source['path'])!=source['sha256']: raise ValueError('PDF已变化')
     if page not in range(1,source['pages']+1): raise ValueError('非法PDF页码')
     if len(bbox)!=4 or not all(0<=v<=1 for v in bbox) or bbox[0]>=bbox[2] or bbox[1]>=bbox[3]: raise ValueError('bbox须0..1且有正面积')
-    exe=poppler or shutil.which('pdftoppm')
-    if not exe: raise ValueError('缺少pdftoppm；请使用WorkBuddy运行时路径，或原生PDF工具登记截图')
-    target=state_path.parent/'evidence'; target.mkdir(exist_ok=True)
+    exe=poppler
+    target=state_path.parent/'evidence'; ensure_dir(target)
     import uuid
     eid='E-'+uuid.uuid4().hex[:12]; output=target/(eid+'.png')
     rendered=render_page(source['path'],page,2400,cache,exe,source['sha256'])

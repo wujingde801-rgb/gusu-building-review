@@ -1,3 +1,4 @@
+from runtime_support import ensure_dir
 """Bounded PDF text indexing; unreadable text queues OCR, never claims a page was read."""
 import argparse
 import json
@@ -42,7 +43,7 @@ def build_index(pdf, output, pages=None, mode='auto'):
     reader = PdfReader(pdf); count = len(reader.pages)
     selected = parse_pages(pages, count) if pages else (list(range(1, count + 1)) if mode == 'all' else list(range(1, min(count, 10) + 1)))
     if mode == 'none': selected = []
-    out = Path(output); out.mkdir(parents=True, exist_ok=True)
+    out = Path(output); ensure_dir(out)
     rows = []; started = time.perf_counter()
     for n in selected:
         try:

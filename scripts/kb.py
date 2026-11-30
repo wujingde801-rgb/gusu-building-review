@@ -1,3 +1,4 @@
+from runtime_support import ensure_dir
 #!/usr/bin/env python3
 """Independent, revisioned knowledge store. Only apply mutates the live catalog."""
 import argparse
@@ -33,9 +34,9 @@ def connect(root):
 
 def init(root):
     root = Path(root).resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_dir(root)
     for d in ('originals', 'pending', 'archive', 'exports'):
-        (root / d).mkdir(exist_ok=True)
+        ensure_dir(root / d)
     c = sqlite3.connect(root / 'catalog.sqlite')
     c.executescript('''
     CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, revision INTEGER NOT NULL, metadata TEXT NOT NULL, blob TEXT NOT NULL, text TEXT NOT NULL);

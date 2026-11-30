@@ -220,7 +220,11 @@ def export(state_path,outdir,poppler=None,font='仿宋_GB2312',allow_stage=False
     rules={x['rule_id']:x for x in state.get('technical_snapshot',{}).get('rules',[])};mapping=[]
     for n,c in enumerate(state['checks'],1):
         rule=rules.get(c['id'].removeprefix('technical:'),{});title=c.get('review_label')
-        if not title or re.search(r'(?:technical:|[A-Z]{3,}-)',title):title='、'.join(rule.get('required_facts',[])) or c['question']
+        if not title or re.search(r'(?:technical:|[A-Z]{3,}-)',title):
+            facts=[x for x in rule.get('required_facts',[]) if re.search(r'[\u4e00-\u9fff]',x)]
+            title='、'.join(facts) or rule.get('comparison_method') or c['question']
+        if not re.search(r'[\u4e00-\u9fff]',title):
+            title='相关图纸与技术要求核对（详见内部编号对照）'
         cells=table.add_row().cells
         for cell,w in zip(cells,widths):cell.width=Mm(w)
         refs=[f['number'] for f in findings if c['id'] in f['check_ids']]

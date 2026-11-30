@@ -1,3 +1,4 @@
+from runtime_support import ensure_dir
 """Temporary page render cache. Cache hits never assert visual reading or compliance."""
 import argparse
 import hashlib
@@ -29,11 +30,15 @@ def render_page(pdf, page, scale=2400, cache=None, poppler=None, expected_sha=No
     if not isinstance(scale, int) or not 400 <= scale <= 12000:
         raise ValueError('渲染长边需为400至12000像素')
     exe = poppler or shutil.which('pdftoppm')
-    if not exe:
-        raise ValueError('缺少pdftoppm，请指定运行时路径')
-    exe = str(Path(exe).resolve())
+    if exe:
+        exe = str(Path(exe).resolve())
+        renderer = {'renderer': exe, 'renderer_mtime_ns': Path(exe).stat().st_mtime_ns}
+    else:
+        import pypdfium2 as pdfium
+        from importlib.metadata import version
+        renderer = {'renderer': 'pypdfium2', 'renderer_version': version('pypdfium2')}
     spec = {'source_sha256': sha, 'page': page, 'scale': scale,
-            'renderer': exe, 'renderer_mtime_ns': Path(exe).stat().st_mtime_ns, 'format': 'png'}
+            **renderer, 'format': 'png'}
     key = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
     root = Path(cache) if cache else Path(tempfile.gettempdir()) / 'gusu-review-page-cache'
     folder = root / key
@@ -47,18 +52,30 @@ def render_page(pdf, page, scale=2400, cache=None, poppler=None, expected_sha=No
                         'elapsed_seconds': time.perf_counter() - started, 'visual_review': 'not_asserted'}
         except (ValueError, KeyError, OSError):
             pass
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_dir(root)
     # Each render writes its own staging folder. A failed process cannot leave a valid cache entry.
     with tempfile.TemporaryDirectory(prefix='render-', dir=root) as tmp:
         stem = Path(tmp) / 'page'
-        subprocess.run([exe, '-f', str(page), '-l', str(page), '-singlefile', '-scale-to',
-                        str(scale), '-png', str(pdf), str(stem)], check=True,
-                       timeout=60, capture_output=True)
+        if exe:
+            subprocess.run([exe, '-f', str(page), '-l', str(page), '-singlefile', '-scale-to',
+                            str(scale), '-png', str(pdf), str(stem)], check=True,
+                           timeout=60, capture_output=True)
+        else:
+            # PDFium applies the PDF page rotation; evidence coordinates use displayed pages.
+            with pdfium.PdfDocument(str(pdf)) as document:
+                pdfpage = document[page - 1]
+                width, height = pdfpage.get_size()
+                bitmap = pdfpage.render(scale=scale / max(width, height))
+                try:
+                    bitmap.to_pil().save(str(stem) + '.png')
+                finally:
+                    bitmap.close()
+                    pdfpage.close()
         from PIL import Image
         generated = Path(str(stem) + '.png')
         with Image.open(generated) as check:
             check.verify()
-        folder.mkdir(exist_ok=True)
+        ensure_dir(folder)
         shutil.copyfile(generated, image)
         record = {'spec': spec, 'image_sha256': digest(image)}
         meta.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
