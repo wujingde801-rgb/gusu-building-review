@@ -53,3 +53,7 @@ class WorkBuddyTests(unittest.TestCase):
             with patch('render_word.find_soffice',return_value=None):
                 with self.assertRaises(RuntimeError):render_word.render(doc,root/'out')
             self.assertFalse((root/'out').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()
