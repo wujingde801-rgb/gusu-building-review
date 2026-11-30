@@ -223,6 +223,15 @@ def export(state_path,outdir,poppler=None,font='仿宋_GB2312',allow_stage=False
         if not title or re.search(r'(?:technical:|[A-Z]{3,}-)',title):
             facts=[x for x in rule.get('required_facts',[]) if re.search(r'[\u4e00-\u9fff]',x)]
             title='、'.join(facts) or rule.get('comparison_method') or c['question']
+        # Generic upstream prompts embed machine field names; use the rule's
+        # Chinese specialty and method while retaining its ID in number_mapping.
+        if re.search(r'\b[a-z]+(?:[_.][a-z]+)+\b|\baccessibility\b',title):
+            specialty=re.sub(r'^\d+', '', rule.get('specialty','')).strip()
+            method=rule.get('comparison_method','')
+            if specialty and re.search(r'[\u4e00-\u9fff]',method) and not re.search(r'\b[a-z]+(?:[_.][a-z]+)+\b|\baccessibility\b',method):
+                title=specialty+'：'+method
+            else:
+                title=(specialty or '相关图纸与技术要求')+'核对（详见内部编号对照）'
         if not re.search(r'[\u4e00-\u9fff]',title):
             title='相关图纸与技术要求核对（详见内部编号对照）'
         cells=table.add_row().cells
