@@ -8,6 +8,8 @@ import sys
 from urllib.parse import urlsplit, quote
 import kb
 import location_context
+import technical_catalog
+import delivery_audit
 
 ASSETS=Path(__file__).resolve().parents[1]/'assets'
 CHECK_RESULTS={'pending','conforming','violation','not_applicable','insufficient','contradiction','optimization'}
@@ -15,6 +17,29 @@ CHECK_RESULTS={'pending','conforming','violation','not_applicable','insufficient
 def read(path): return json.loads(Path(path).read_text('utf-8'))
 def write(path,x): Path(path).write_text(kb.dump(x)+'\n',encoding='utf-8')
 def hashfile(p): return kb.digest(Path(p).read_bytes())
+
+def identity_independence_errors(check,objects,facts,evidence):
+    """An explicit, evidence-backed exception to a global unknown identity, not to clause gates."""
+    note=check.get('identity_dependency') or {}
+    errors=[]
+    if note.get('mode')!='independent' or not note.get('reason'):
+        return ['保护身份未知；本项未证明不依赖该身份']
+    if check.get('module') in {'identity','heritage'}:
+        errors.append('身份/保护检查不能免除保护身份条件')
+    refs=note.get('fact_ids',[]); oids=note.get('object_ids',[])
+    if not refs or any(f not in facts or f not in check.get('fact_ids',[]) for f in refs):
+        errors.append('身份独立性缺少本项项目事实')
+    if not oids or any(o not in objects for o in oids):
+        errors.append('身份独立性缺少明确对象')
+    for oid in oids:
+        if oid in objects and not any(set(objects[oid].get('pages',[])) &
+            {evidence.get(eid,{}).get('page') for fid in refs
+             for eid in facts.get(fid,{}).get('evidence_ids',[])}):
+            errors.append('身份独立性对象与事实页码未关联')
+    basis=check.get('basis') or {}; ref=note.get('basis_reference') or {}
+    if any(ref.get(k)!=basis.get(k) or not ref.get(k) for k in ('verification_id','clause','source_locator')):
+        errors.append('身份独立性未关联本项已读正式条文')
+    return errors
 
 def route(profile,mode='detailed',specialty=None):
     if mode not in {'quick','detailed','specialty'}: raise ValueError('非法审查模式')
@@ -64,6 +89,8 @@ def start(pdf,folder,profile,mode,specialty=None,kroot=None):
                            'applicability':{k:{'result':'unknown','reason':''} for k in ('identity','date','region','project_type','stage','scope','exceptions','conflicts')},
                            'basis':None,'comparison':'','counterevidence':{'searched':[],'result':'unknown','reason':''},
                            'risk':'unassessed','action':'','human':{'status':'pending','note':''}})
+    technical_snapshot=technical_catalog.snapshot(mode,specialty)
+    checks.extend(technical_catalog.expand(technical_snapshot))
     rule_snapshot=load_rules(kroot)
     for entry in rule_snapshot:
         rule=entry['rule']
@@ -82,7 +109,7 @@ def start(pdf,folder,profile,mode,specialty=None,kroot=None):
                           'text_status':'available' if text.strip() else 'scan_or_unreadable','extract_error':error,'text_excerpt':text[:3000]})
     state={'schema_version':1,'date':dt.date.today().isoformat(),'mode':mode,'specialty':specialty,
            'source':{'path':str(pdf),'sha256':hashfile(pdf),'pages':len(reader.pages)},'profile':profile,
-           'route':modules,'rules_snapshot':rule_snapshot,'inventory':inventory,'facts':[],'evidence':[],'checks':checks,
+           'technical_snapshot':technical_snapshot,'objects':[],'route':modules,'rules_snapshot':rule_snapshot,'inventory':inventory,'facts':[],'evidence':[],'checks':checks,
            'knowledge_layers':{k:{'status':'unavailable','sources':[],'use':''} for k in 'ABCD'},
            'location_review':read(ASSETS/'location-context.json'),'verification_log':[],'human_review':{'status':'pending','note':''}}
     write(folder/'review.json',state)
@@ -120,6 +147,17 @@ def validate(state,kroot=None):
     ids=set()
     expected_questions={m['id']+'-'+str(i).zfill(2):(m['id'],q) for m in route(state['profile'],state['mode'],state.get('specialty')) for i,q in enumerate(m['checks'],1)}
     expected={m['id']+'-'+str(i).zfill(2) for m in route(state['profile'],state['mode'],state.get('specialty')) for i,_ in enumerate(m['checks'],1)}
+    technical={}
+    if 'technical_snapshot' in state:
+        current=technical_catalog.snapshot(state['mode'],state.get('specialty'))
+        if state['technical_snapshot']!=current: fail('技术检查目录变更，需新建工作区并保留旧记录')
+        technical={r['rule_id']:r for r in state['technical_snapshot']['rules']}
+        for c in technical_catalog.expand(state['technical_snapshot']):
+            expected.add(c['id']); expected_questions[c['id']]=('technical',c['canonical_question'])
+    objects={o.get('id'):o for o in state.get('objects',[])}
+    if len(objects)!=len(state.get('objects',[])) or None in objects:fail('对象编号缺失或重复')
+    for o in objects.values():
+        if not o.get('type') or not o.get('pages') or any(p not in range(1,pages+1) for p in o.get('pages',[])):fail('对象类型或图纸定位缺失')
     current_rules=load_rules(kroot)
     if state.get('rules_snapshot',[])!=current_rules: fail('规则库版本已变更或未提供原知识库')
     for entry in state.get('rules_snapshot',[]):
@@ -137,6 +175,8 @@ def validate(state,kroot=None):
         if (c.get('module'),c.get('canonical_question')) != expected_questions.get(cid): fail(prefix+'原子检查模块/原始义务被改写')
         result=c.get('result')
         if result not in CHECK_RESULTS: fail(prefix+'非法结论'); continue
+        if c.get('module')=='technical':
+            for message in technical_catalog.object_errors(c,objects,facts):fail(prefix+message)
         if result=='pending': continue
         if not c.get('action') or not c.get('comparison'): fail(prefix+'缺少比较理由或后续动作')
         if result=='insufficient': continue
@@ -154,10 +194,18 @@ def validate(state,kroot=None):
         if result=='contradiction':
             if len({e['id'] for e in es})<2: fail(prefix+'图文矛盾需两处证据')
             continue
+        rule=technical.get(str(cid).removeprefix('technical:'),{})
+        if rule.get('authority_mode')=='design_depth':
+            if result=='violation':fail(prefix+'表达深度检查不能冒充违反强制规范')
+            continue
         gates=c.get('applicability',{})
         required={'identity','date','region','project_type','stage','scope','exceptions','conflicts'}
         if set(gates)!=required or any(g.get('result')!='pass' or not g.get('reason') for g in gates.values()): fail(prefix+'适用性/冲突关卡未关闭')
-        if state['profile'].get('stage') not in {'concept','planning','preliminary','construction'} or state['profile'].get('protection_identity') not in {'cultural_relic_protected','immovable_relic','historic_building','traditional_character','ordinary_in_protected_area','ordinary','mixed'}: fail(prefix+'项目设计阶段/保护身份未知')
+        if state['profile'].get('stage') not in {'concept','planning','preliminary','construction'}: fail(prefix+'项目设计阶段未知')
+        if state['profile'].get('protection_identity') not in {'cultural_relic_protected','immovable_relic','historic_building','traditional_character','ordinary_in_protected_area','ordinary','mixed'}:
+            if state['profile'].get('protection_identity') not in {None,'unknown'}: fail(prefix+'保护身份取值无效')
+            else:
+                for message in identity_independence_errors(c,objects,facts,evidence): fail(prefix+message)
         counter=c.get('counterevidence',{})
         if counter.get('result') not in {'consistent','none_found'} or not counter.get('reason') or not counter.get('searched') or any(e not in evidence for e in counter.get('searched',[])): fail(prefix+'反证检索未完成')
         b=c.get('basis') or {}
@@ -235,12 +283,14 @@ def source_link(label, url):
 def render(state,kroot=None):
     errors=validate(state,kroot)
     if errors: raise ValueError('报告校验失败:\n'+'\n'.join(errors))
+    execution=delivery_audit.audit(state)
     counts={r:sum(c['result']==r for c in state['checks']) for r in sorted(CHECK_RESULTS)}
     unseen=[p['page'] for p in state['inventory'] if p['visual_status']!='seen']
     lines=['# 【AI辅助审查·待人工复核】'+state['profile'].get('name','未命名项目'),'','日期：'+state['date'],
            '模式：'+state['mode']+'；设计阶段：'+str(state['profile'].get('stage')),
            '源PDF SHA-256：`'+state['source']['sha256']+'`','',
            '本报告供人工复核，不代替法定审查、专业鉴定或主管部门审批。',
+           '执行完成检查：'+('记录检查通过，仍须人工核实实际工作及专业判断。' if execution['execution_ready'] else '未通过；发现 '+str(execution['blocker_count'])+' 条执行缺口。此稿仅为阶段记录，不能据一致性校验通过称详细审查完成；须继续完成本轮可执行工作。'),
            '覆盖状态：'+('部分审查' if unseen or counts['pending'] or counts['insufficient'] or state.get('location_review',{}).get('status')!='reviewed' else '已记录范围内检查完成，仍待人工复核'),
            '未完成视觉核验页：'+str(unseen),'检查统计：明确不符合 '+str(counts['violation'])+'；图文矛盾 '+str(counts['contradiction'])+'；建议优化 '+str(counts['optimization'])+'；资料/依据不足 '+str(counts['insufficient'])+'；尚未审查 '+str(counts['pending'])+'；已核对 '+str(counts['conforming'])+'；不适用 '+str(counts['not_applicable']),'',
            '## 项目身份、范围与适用性','',kb.dump(state['profile']),'',
@@ -268,8 +318,10 @@ def render(state,kroot=None):
                   '风险：'+c.get('risk','unassessed'), '观察及比较：'+(c.get('comparison') or '尚未完成'),
                   '修改/补充建议：'+(c.get('action') or '完成此项检查'),
                   '事实引用：'+', '.join(c.get('fact_ids',[])),
+                  '逐对象核查：'+kb.dump(c.get('object_reviews',[])),
                   '依据名称与版本：'+source_display, '依据与条文：'+basis_display,
                   '人工复核：'+('待复核' if c.get('human',{}).get('status','pending')=='pending' else c['human']['status'])+' '+c.get('human',{}).get('note',''),'']
+    lines += ['## 技术检查覆盖','', '本项目展开技术检查 '+str(len(state.get('technical_snapshot',{}).get('rules',[])))+'项；目录摘要仅用于发现，结论须实际核验。', '对象清单：'+kb.dump(state.get('objects',[])),'']
     lines += location_context.render(state.get('location_review'),source_link)
     lines += ['## 覆盖矩阵','', '| 检查ID | 检查事项 | 状态 |','|---|---|---|']
     for c in state['checks']: lines += ['| '+c['id']+' | '+c['question'].replace('|','/')+' | '+labels[c['result']]+' |']

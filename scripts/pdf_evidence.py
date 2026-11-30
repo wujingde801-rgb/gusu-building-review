@@ -7,8 +7,9 @@ import subprocess
 import tempfile
 from PIL import Image
 import review
+from page_cache import render_page
 
-def capture(state_path,page,bbox,observation,quality='unclear',poppler=None):
+def capture(state_path,page,bbox,observation,quality='unclear',poppler=None,cache=None):
     state_path=Path(state_path).resolve(); state=review.read(state_path)
     source=state['source']
     if review.hashfile(source['path'])!=source['sha256']: raise ValueError('PDF已变化')
@@ -19,12 +20,10 @@ def capture(state_path,page,bbox,observation,quality='unclear',poppler=None):
     target=state_path.parent/'evidence'; target.mkdir(exist_ok=True)
     import uuid
     eid='E-'+uuid.uuid4().hex[:12]; output=target/(eid+'.png')
-    with tempfile.TemporaryDirectory() as tmp:
-        stem=Path(tmp)/'page'
-        subprocess.run([exe,'-f',str(page),'-l',str(page),'-singlefile','-scale-to','2400','-png',source['path'],str(stem)],check=True,timeout=60,capture_output=True)
-        with Image.open(str(stem)+'.png') as im:
-            w,h=im.size
-            im.crop((int(bbox[0]*w),int(bbox[1]*h),int(bbox[2]*w),int(bbox[3]*h))).save(output)
+    rendered=render_page(source['path'],page,2400,cache,exe,source['sha256'])
+    with Image.open(rendered['path']) as im:
+        w,h=im.size
+        im.crop((int(bbox[0]*w),int(bbox[1]*h),int(bbox[2]*w),int(bbox[3]*h))).save(output)
     item={'id':eid,'source_sha256':source['sha256'],'page':page,'bbox':bbox,'path':str(output),
           'sha256':review.hashfile(output),'observation':observation,'quality':quality}
     state['evidence'].append(item); review.write(state_path,state)
