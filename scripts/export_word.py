@@ -13,6 +13,60 @@ LABELS={'insufficient':'资料不足','pending':'尚未审查','contradiction':'
 CATEGORY={'资料或依据不足':'资料不足','建议优化':'优化建议',**LABELS}
 
 
+FIELD_LABELS={
+    "accessibility": "无障碍通行",
+    "accessibility_detail": "无障碍构造细节",
+    "accessible_elevator": "无障碍电梯",
+    "accessible_room": "无障碍用房",
+    "accessible_room_detail": "无障碍用房细节",
+    "accessible_route_gradient": "无障碍通路坡度",
+    "code_basis_consistency": "规范依据一致性",
+    "cross_drawing_consistency": "各图纸相互一致性",
+    "detail_implementability": "节点实施可行性",
+    "detail_traceability": "节点索引追溯",
+    "document_traceability": "文件索引追溯",
+    "door_window_identity": "门窗编号与属性",
+    "door_window_safety": "门窗安全",
+    "dormitory_acoustics": "宿舍隔声",
+    "dormitory_refuse": "宿舍垃圾收集",
+    "facade_safety_weather": "立面安全与耐候",
+    "fire_egress": "消防疏散",
+    "fire_rescue_openings": "消防救援窗口",
+    "food_wet_room_vertical": "食品用房与湿区竖向关系",
+    "function_layout": "功能布局",
+    "height_clearance": "净高",
+    "height_elevation": "高度与标高",
+    "material_performance": "材料性能",
+    "openings_rescue": "洞口与救援",
+    "parapet_flashing": "女儿墙与泛水",
+    "parking_special_spaces": "专用停车位",
+    "pedestrian_vehicle_relationship": "人车流线关系",
+    "project_applicability": "项目适用条件",
+    "project_identity_function": "项目身份与功能",
+    "project_scope_consistency": "项目范围一致性",
+    "renewable_energy_safety": "可再生能源设施安全",
+    "roof_access": "屋面可达性",
+    "roof_drainage": "屋面排水",
+    "roof_exit": "屋面出口",
+    "roof_fall_protection": "屋面防坠落",
+    "roof_guard": "屋面防护",
+    "safety_coordination": "安全专业协调",
+    "site_accessible_route": "场地无障碍通路",
+    "site_assembly_space": "场地集散空间",
+    "site_design_parameters": "场地设计参数",
+    "site_elevation_relationship": "场地标高关系",
+    "site_fire_access": "场地消防通道",
+    "site_function_space": "场地功能空间",
+    "site_vertical_drainage": "场地竖向与排水",
+    "stair_geometry": "楼梯几何尺寸",
+    "stair_guard": "楼梯防护",
+    "vertical_relationship": "竖向关系",
+    "waterproofing_detail": "防水节点",
+    "wet_room_drainage": "湿区排水",
+    "wet_room_hygiene": "湿区卫生",
+    "window_sill_drainage": "窗台排水"
+}
+
 def normalize_findings(state):
     """Accept current finding records or the legacy id/result/check_id format."""
     rows=[];counts=Counter()
@@ -223,15 +277,7 @@ def export(state_path,outdir,poppler=None,font='仿宋_GB2312',allow_stage=False
         if not title or re.search(r'(?:technical:|[A-Z]{3,}-)',title):
             facts=[x for x in rule.get('required_facts',[]) if re.search(r'[\u4e00-\u9fff]',x)]
             title='、'.join(facts) or rule.get('comparison_method') or c['question']
-        # Generic upstream prompts embed machine field names; use the rule's
-        # Chinese specialty and method while retaining its ID in number_mapping.
-        if re.search(r'\b[a-z]+(?:[_.][a-z]+)+\b|\baccessibility\b',title):
-            specialty=re.sub(r'^\d+', '', rule.get('specialty','')).strip()
-            method=rule.get('comparison_method','')
-            if specialty and re.search(r'[\u4e00-\u9fff]',method) and not re.search(r'\b[a-z]+(?:[_.][a-z]+)+\b|\baccessibility\b',method):
-                title=specialty+'：'+method
-            else:
-                title=(specialty or '相关图纸与技术要求')+'核对（详见内部编号对照）'
+        title=re.sub(r'\b[a-z]+(?:[_.][a-z]+)*\b', lambda m: FIELD_LABELS.get(m.group().replace('.', '_'),m.group()),title)
         if not re.search(r'[\u4e00-\u9fff]',title):
             title='相关图纸与技术要求核对（详见内部编号对照）'
         cells=table.add_row().cells
