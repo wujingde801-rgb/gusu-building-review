@@ -9,7 +9,7 @@ description: 审查苏州市姑苏区建筑改造、片区更新、历史建筑�
 
 ## WorkBuddy 首次使用
 
-先读 [安装与环境检查](references/workbuddy-setup.md)。本仓库是WorkBuddy独立发行版。Windows同事优先使用Releases里的windows-x64完整安装包，解压后运行install.cmd；安装器一次配好Python、依赖、LibreOffice和中文字体。先读取用户目录 .workbuddy/gusu-building-review-runtime.json，以其中的python绝对路径运行所有脚本，不因系统python缺依赖而重复安装；渲染脚本自动读取其中的soffice与字体位置。配置缺失时先完成完整包安装，不依赖Codex附带程序。WPS用于打开、编辑和最终核对办公文档，不调用Microsoft Office；当前自动渲染使用安装时配好的LibreOffice，不把WPS自动导出说成已支持。其他系统按环境说明准备Python与渲染工具。默认保留WorkBuddy文件代理、PYTHONPATH与权限，不以关闭代理或扩大权限作为正常步骤。项目文件另存新目录。PDF使用Poppler或PDFium。两份DOCX导出后用scripts/render_word.py分别渲染并实际逐页查看；程序自检通过不等于视觉/人工验收。
+先读 [安装与环境检查](references/workbuddy-setup.md)。本仓库是WorkBuddy独立发行版。Windows同事优先使用Releases里的windows-x64完整安装包，解压后运行install.cmd；安装器一次配好Python、依赖、LibreOffice和中文字体。先读取用户目录 .workbuddy/gusu-building-review-runtime.json，以其中的python绝对路径及python_args参数（-X utf8）运行所有脚本，不因系统python缺依赖而重复安装；渲染脚本自动读取其中的soffice与字体位置。配置缺失时先完成完整包安装，不依赖Codex附带程序。WPS用于打开、编辑和最终核对办公文档，不调用Microsoft Office；当前自动渲染使用安装时配好的LibreOffice，不把WPS自动导出说成已支持。其他系统按环境说明准备Python与渲染工具。默认保留WorkBuddy文件代理、PYTHONPATH与权限，不以关闭代理或扩大权限作为正常步骤。项目文件另存新目录。PDF使用Poppler或PDFium。两份DOCX导出后用scripts/render_word.py分别渲染并实际逐页查看；程序自检通过不等于视觉/人工验收。
 
 ## 入口与边界
 
