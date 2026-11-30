@@ -5,13 +5,30 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from runtime_support import ensure_dir
+from runtime_support import ensure_dir, find_soffice, runtime_config
 import page_cache, review, pdf_evidence, render_word
 from pypdf import PdfWriter
 from PIL import Image
 
 
 class WorkBuddyTests(unittest.TestCase):
+    def test_installer_runtime_discovery_and_stale_config(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);settings=ensure_dir(root/'.workbuddy')
+            executable=root/'soffice.com';executable.write_bytes(b'placeholder')
+            config=settings/'gusu-building-review-runtime.json'
+            config.write_text(json.dumps({'soffice':str(executable),'python':'bundled-python'}))
+            with patch('runtime_support.Path.home',return_value=root):
+                self.assertEqual(runtime_config()['python'],'bundled-python')
+                self.assertEqual(find_soffice(),str(executable.resolve()))
+                # A stale installer record cannot turn a missing renderer into availability.
+                executable.unlink()
+                found=find_soffice()
+                self.assertNotEqual(found,str(executable.resolve()))
+                config.write_text('{incomplete')
+                self.assertEqual(runtime_config(),{})
+
     def test_existing_directories_with_host_proxy(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/'a'/'b'
