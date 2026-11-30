@@ -18,7 +18,7 @@ class WorkBuddyTests(unittest.TestCase):
             root=Path(tmp);settings=ensure_dir(root/'.workbuddy')
             executable=root/'soffice.com';executable.write_bytes(b'placeholder')
             config=settings/'gusu-building-review-runtime.json'
-            config.write_text(json.dumps({'soffice':str(executable),'python':'bundled-python'}))
+            config.write_text(json.dumps({'soffice':str(executable),'python':'bundled-python'}), encoding='utf-8')
             with patch('runtime_support.Path.home',return_value=root):
                 self.assertEqual(runtime_config()['python'],'bundled-python')
                 self.assertEqual(find_soffice(),str(executable.resolve()))
@@ -26,7 +26,7 @@ class WorkBuddyTests(unittest.TestCase):
                 executable.unlink()
                 found=find_soffice()
                 self.assertNotEqual(found,str(executable.resolve()))
-                config.write_text('{incomplete')
+                config.write_text('{incomplete', encoding='utf-8')
                 self.assertEqual(runtime_config(),{})
 
     def test_existing_directories_with_host_proxy(self):
@@ -40,7 +40,7 @@ class WorkBuddyTests(unittest.TestCase):
             with patch.object(Path,'mkdir',proxy):
                 self.assertEqual(ensure_dir(folder),folder)
                 self.assertEqual(ensure_dir(folder/'c'),folder/'c')
-            file=folder/'f';file.write_text('x')
+            file=folder/'f';file.write_text('x', encoding='utf-8')
             with self.assertRaises(NotADirectoryError):ensure_dir(file)
 
     def test_pdfium_cache_and_repeated_evidence(self):

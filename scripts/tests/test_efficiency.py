@@ -18,7 +18,7 @@ class PageCacheTests(unittest.TestCase):
     def test_reuse_quality_source_and_corruption(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);pdf=p/'x.pdf';w=PdfWriter();w.add_blank_page(width=100,height=100);w.write(pdf)
-            exe=p/'renderer';exe.write_text('test');calls=[]
+            exe=p/'renderer';exe.write_text('test', encoding='utf-8');calls=[]
             def render(cmd,**kwargs):
                 calls.append(cmd);Image.new('RGB',(400,400),'white').save(cmd[-1]+'.png')
             with patch('page_cache.subprocess.run',side_effect=render):
@@ -88,7 +88,7 @@ class ExportTests(OnlineReviewTests):
             'comparison':'模拟项目缺少门净宽，未判合规。','action':'补完成面净宽。','pages':[1],
             'check_ids':[self.check['id']], 'shots':[{'page':1,'bbox':[0,0,1,1],'path':str(self.root/'e.png')}],
             'bases':[dict(self.b,excerpt_verified=True)]}]
-        path=self.root/'state.json';path.write_text(json.dumps(self.state,ensure_ascii=False));return path
+        path=self.root/'state.json';path.write_text(json.dumps(self.state,ensure_ascii=False), encoding='utf-8');return path
     def test_two_docs_preserve_source_and_split_tables(self):
         from docx import Document
         p=self.fixture();before=p.read_bytes();out=self.root/'export'
@@ -103,10 +103,10 @@ class ExportTests(OnlineReviewTests):
         with self.assertRaises(ValueError):export_word.export(p,out,allow_stage=True)
     def test_export_blocks_unread_clause_or_unverified_quote(self):
         p=self.fixture();self.state['review_findings'][0]['bases'][0].pop('excerpt_verified')
-        p.write_text(json.dumps(self.state));out=self.root/'out'
+        p.write_text(json.dumps(self.state), encoding='utf-8');out=self.root/'out'
         with self.assertRaises(ValueError):export_word.export(p,out,allow_stage=True)
         self.assertFalse(out.exists())
-        p=self.fixture();self.state['review_findings'][0]['bases'][0]['clause']='9.9';p.write_text(json.dumps(self.state))
+        p=self.fixture();self.state['review_findings'][0]['bases'][0]['clause']='9.9';p.write_text(json.dumps(self.state), encoding='utf-8')
         with self.assertRaises(ValueError):export_word.export(p,out,allow_stage=True)
 
 
